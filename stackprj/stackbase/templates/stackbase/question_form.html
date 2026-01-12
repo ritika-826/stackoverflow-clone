@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="card shadow-lg p-4" style="border-radius: 15px;">
+        <h2 class="mb-4 text-center text-success">🧩 Ask a New Question</h2>
+
+        <form method="POST" enctype="multipart/form-data">
+            {% csrf_token %}
+            {{ form|crispy }}
+            {{ form.media }}
+
+            <!-- AI Suggestions Div -->
+            <div id="ai-suggestions" 
+                 style="margin-top: 10px; padding: 10px; border: 1px dashed #aaa; 
+                        border-radius: 10px; background-color: #f9f9f9; display: none;">
+            </div>
+
+            <button class="btn btn-success mt-4 w-100" type="submit">
+                🚀 Post Question
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+const titleInput = document.querySelector('input[name="title"]');
+const suggestionDiv = document.getElementById('ai-suggestions');
+let typingTimer;
+
+// CSRF token
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== "") {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.startsWith(name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+const csrftoken = getCookie('csrftoken');
+
+// Listen for typing
+titleInput.addEventListener('input', () => {
+    clearTimeout(typingTimer);
+    typingTimer = setTimeout(fetchAISuggestions, 800);
+});
+
+function fetchAISuggestions() {
+    const title = titleInput.value.trim();
+    if (title.length < 5) {
+        suggestionDiv.style.display = "none";
+        return;
+    }
+
+    suggestionDiv.innerHTML = "🔍 <i>Fetching AI suggestions...</i>";
+    suggestionDiv.style.display = "block";
+
+    fetch("/ai/suggest/", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": csrftoken
+        },
+        body: JSON.stringify({ question: title })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.suggestions && data.suggestions.length > 0) {
+            suggestionDiv.innerHTML = "<b>💡 Similar Questions:</b><ul>" +
+                data.suggestions.map(s => `<li>${s}</li>`).join('') + "</ul>";
+        } else {
+            suggestionDiv.innerHTML = "No similar questions found.";
+        }
+    })
+    .catch(err => {
+        console.error(err);
+        suggestionDiv.innerHTML = "<span style='color:red;'>⚠️ Error fetching suggestions.</span>";
+    });
+}
+</script>
+{% endblock %}
