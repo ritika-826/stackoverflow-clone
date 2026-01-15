@@ -1,5 +1,6 @@
 from django.views.decorators.csrf import csrf_exempt
 from django.http import JsonResponse
+import os
 from openai import OpenAI
 from django.conf import settings
 import json
